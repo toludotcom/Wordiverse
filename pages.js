@@ -9,7 +9,7 @@ class Learn extends Page {
     const at = hits[Math.min(i, hits.length - 1)];
     const p = this.state.plan, path = this.make(p), now = p.from + p.at, over = p.at > p.weeks, sel = this.state.pick != null ? path[this.state.pick] : path.find((r) => now <= r.b) || path[path.length - 1], live = !over && now >= sel.a && now <= sel.b, end = over && this.state.pick == null;
     const names = Content.aims.filter((a) => p.aims.includes(a[0])).map((a) => a[1]).join(', ');
-    return { ...menuVals, when: end ? 'All ' + p.weeks + ' weeks done' : (live ? 'Week ' + now + ' of ' + (p.from + p.weeks) : this.span(sel)), title: end ? 'You finished your plan' : sel.t, can: end ? 'Pick what comes next, and build on what you know.' : 'By the end: ' + sel.can.charAt(0).toLowerCase() + sel.can.slice(1) + '.', link: end ? '#next' : '#lesson-' + this.lessonFor(sel), openLabel: end ? 'See what’s next' : 'Open the lesson', canDone: live,
+    return { ...menuVals, reads: Content.topics.map((m) => ({ n: Content.reads[m[0]].title, d: m[1], h: '#read-' + m[0] })), when: end ? 'All ' + p.weeks + ' weeks done' : (live ? 'Week ' + now + ' of ' + (p.from + p.weeks) : this.span(sel)), title: end ? 'You finished your plan' : sel.t, can: end ? 'Pick what comes next, and build on what you know.' : 'By the end: ' + sel.can.charAt(0).toLowerCase() + sel.can.slice(1) + '.', link: end ? '#next' : '#lesson-' + this.lessonFor(sel), openLabel: end ? 'See what’s next' : 'Open the lesson', canDone: live,
       finish: () => { const q2 = { ...p, at: sel.b - p.from + 1 }; this.store(q2); this.setState({ plan: q2, pick: null }); },
       about: names + '. ' + p.weeks + (p.weeks === 1 ? ' week, ' : ' weeks, ') + p.mins + ' minutes a day.' + (p.from ? ' Builds on your first ' + p.from + ' weeks.' : ''),
       path: path.map((r, k) => { const done = r.b < now, cur = now >= r.a && now <= r.b, on = r === sel && !end; return { n: r.a === r.b ? r.a : r.a + ' to ' + r.b, t: r.t, on, go: () => this.setState({ pick: k }), bg: done ? 'var(--a)' : 'transparent', bd: done || cur ? 'var(--a)' : '#7C8C8E', tc: on || cur ? '#1F2B2D' : '#56666A', fw: on ? 600 : 400 }; }), clear: () => this.setState({ q: '' }), q, type: (e) => this.setState({ q: e.target.value, i: 0 }), none: !!words.length && !hits.length, some: !!words.length && !!hits.length, idle: !words.length,
@@ -226,37 +226,43 @@ class Lesson extends Page {
 class Today extends Page {
   constructor(props) {
     super(props); this.plan = this.load(); this.day = Store.day();
-    const p = this.plan, r = this.make(p).find((x) => p.from + p.at <= x.b), id = r && Content.lessons[r.id] ? '#lesson-' + r.id : '#learn', yt = (q) => 'https://www.youtube.com/results?search_query=' + q;
+    const p = this.plan, rows = this.make(p), r = rows.find((x) => p.from + p.at <= x.b), old = rows.filter((x) => x.b < p.from + p.at && Content.lessons[x.id]).pop();
+    const id = r && Content.lessons[r.id] ? '#lesson-' + r.id : '#learn', text = r && Content.reads[r.id] ? r.id : 'hello', how = r && Content.checks[r.id] ? Content.checks[r.id][1] : 'Your day, from start to finish.', yt = (q) => 'https://www.youtube.com/results?search_query=' + q;
     // name, minutes for a 15, 30 and 60 minute day, then three versions of the step: title, how, link
     this.S = [
-      ['Lesson', [4, 8, 15], [r ? r.t : 'Your next lesson', 'One step at a time. Say every line out loud.', id], ['Ten quick cards', 'Pick a topic that’s still shaky.', '#practise'], ['Talk for a minute', 'Use what this week’s lesson taught you. No notes.', id]],
-      ['Busuu', [5, 10, 20], ['Two Busuu lessons', 'Repeat every sentence out loud as you go.', 'https://www.busuu.com'], ['Français avec Nelly', 'One video. Pause and repeat every line.', yt('Fran%C3%A7ais+avec+Nelly')], ['LanguageGuide, food words', 'Listen first, then say each one back.', 'https://www.languageguide.org/french/']],
-      ['Video', [4, 7, 15], ['One Easy French video', 'Listen for anything from this week’s lesson.', yt('Easy+French')], ['French Mornings with Elisa', 'Note three phrases you’d really use.', yt('French+Mornings+with+Elisa')], ['Listen back', 'Play yesterday’s video again. Notice what’s clearer.', yt('Easy+French')]],
-      ['Diary', [2, 5, 10], ['Two sentences on paper', 'Use something from this week’s lesson.', '#diary'], ['Notebook, by hand', 'Ten words from this week, in blue and red.', ''], ['Rewrite one old sentence', 'Pick one you’ve written before and make it longer.', '#diary']]];
-    this.r = r; this.state = { open: false, i: this.next(this.day.done), on: false, day: this.day };
+      ['Lesson', [4, 7, 15], [r ? r.t : 'Your next lesson', 'One step at a time. Say every line out loud.', id], ['Ten quick cards', 'Pick a topic that’s still shaky.', '#practise'], old ? ['Last time’s lesson again', 'Go back over it before it fades.', '#lesson-' + old.id] : ['Ten core words', 'Pick ten you don’t know yet.', '#lesson-words-1']],
+      ['Busuu', [3, 8, 15], ['Two Busuu lessons', 'Repeat every sentence out loud as you go.', 'https://www.busuu.com'], ['Français avec Nelly', 'One video. Pause and repeat every line.', yt('Fran%C3%A7ais+avec+Nelly')], ['LanguageGuide, food words', 'Listen first, then say each one back.', 'https://www.languageguide.org/french/']],
+      ['Speak', [2, 4, 5], ['Speak out loud', 'Take this week’s lines and make them about your own life.', '#speak'], ['Answer this out loud', how, ''], ['Describe what’s around you', 'Name what you see, then say one thing about each.', '']],
+      ['Read', [2, 3, 5], [Content.reads[text].title, 'Read it twice. Then say what it was about.', '#read-' + text], old ? ['Read an old one again', 'Notice how much easier it feels.', '#read-' + old.id] : ['Pick any short text', 'Read it out loud, slowly.', '#read'], ['The news, made simpler', 'One paragraph is enough. Guess before you look anything up.', 'https://francaisfacile.rfi.fr']],
+      ['Video', [2, 4, 12], ['One Easy French video', 'Listen for anything from this week’s lesson.', yt('Easy+French')], ['French Mornings with Elisa', 'Note three phrases you’d really use.', yt('French+Mornings+with+Elisa')], ['Listen back', 'Play yesterday’s video again. Notice what’s clearer.', yt('Easy+French')]],
+      ['Diary', [2, 4, 8], ['Two sentences on paper', 'Use something from this week’s lesson.', '#diary'], ['Notebook, by hand', 'Ten words from this week, in blue and red.', ''], ['Rewrite one old sentence', 'Pick one you’ve written before and make it longer.', '#diary']]];
+    this.r = r; this.state = { open: false, i: 0, on: false, day: this.day }; this.state.i = this.next(this.day.done);
   }
-  next(done) { const k = [0, 1, 2, 3].find((x) => !done.includes(x)); return k === undefined ? -1 : k; }
+  // An easy day keeps four of the six steps, ten minutes in all.
+  list() { return this.state.day.ten ? [0, 2, 3, 5] : [0, 1, 2, 3, 4, 5]; }
+  next(done) { const k = this.list().find((x) => !done.includes(x)); return k === undefined ? -1 : k; }
   componentWillUnmount() { clearInterval(this.timer); }
   keep(x) { const day = { ...this.state.day, ...x }; Store.set('day', day); return day; }
-  mins(k) { return this.state.day.ten ? [3, 3, 2, 2][k] : this.S[k][1][{ 15: 0, 30: 1, 60: 2 }[this.plan.mins]]; }
+  mins(k) { return this.state.day.ten ? [3, 0, 2, 3, 0, 2][k] : this.S[k][1][{ 15: 0, 30: 1, 60: 2 }[this.plan.mins]]; }
   start() {
-    clearInterval(this.timer); const { on, i } = this.state;
-    if (!on) this.timer = setInterval(() => { const d = this.state.day, left = Math.max(0, (d.left[i] ?? this.mins(i) * 60) - 1); if (!left) return this.finish(); this.setState({ day: this.keep({ left: { ...d.left, [i]: left } }) }); }, 1000);
+    clearInterval(this.timer); const { on, i } = this.state; let last = Date.now();
+    // Counts real time, so it stays right while you're in another tab.
+    if (!on) this.timer = setInterval(() => { const n = Math.floor((Date.now() - last) / 1000); if (n < 1) return; last += n * 1000; const d = this.state.day, had = d.left[i] ?? this.mins(i) * 60, left = Math.max(0, had - n); Log.add(had - left); this.setState({ day: this.keep({ left: { ...d.left, [i]: left } }) }); if (!left) this.finish(); }, 1000);
     this.setState({ on: !on });
   }
-  finish() { clearInterval(this.timer); const { i, day } = this.state, done = day.done.includes(i) ? day.done : day.done.concat([i]); this.setState({ on: false, i: this.next(done), day: this.keep({ done, left: { ...day.left, [i]: undefined } }) }); }
+  finish() { clearInterval(this.timer); const { i, day } = this.state; if (day.left[i] == null && !day.done.includes(i)) Log.add(this.mins(i) * 60); const done = day.done.includes(i) ? day.done : day.done.concat([i]); this.setState({ on: false, i: this.next(done), day: this.keep({ done, left: { ...day.left, [i]: undefined } }) }); }
   renderVals() {
     const { i, on, day } = this.state, p = this.plan, r = this.r, all = i < 0, k = all ? 0 : i, s = this.S[k], v = s[2 + (day.alt[k] || 0)], t = day.left[k], due = Review.due().length, me = Store.get('me') || {};
     const clock = t == null ? '' : ' ' + Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'), nm = me.name ? ', ' + me.name : '';
     return { open: this.state.open, menu: () => this.setState((q) => ({ open: !q.open })),
       back: !!day.wb, normal: !day.wb, hi: 'Welcome back' + nm, away: 'It’s been ' + day.wb + ' days. Nothing’s been lost.', where: r ? 'You’re still on week ' + (p.from + p.at) + ', “' + r.t + '”, exactly where you left it.' : 'Everything you’ve learned is still here.',
-      easy: () => this.setState({ day: this.keep({ wb: 0, ten: true }) }), carry: () => this.setState({ day: this.keep({ wb: 0 }) }),
+      easy: () => { this.state.day = this.keep({ wb: 0, ten: true }); this.setState({ i: this.next(day.done) }); }, carry: () => this.setState({ day: this.keep({ wb: 0 }) }),
       wk: r ? 'Week ' + (p.from + p.at) + ' of ' + (p.from + p.weeks) + '. This week’s goal' : 'Plan finished', goal: r ? r.can : 'Choose what comes next', pr: (r ? Math.round((p.at - 1) / p.weeks * 100) : 100) + '%',
-      going: !all && !!r, allDone: all && !!r, over: !r, status: (day.done.includes(k) ? 'Done already. Go again?' : k === this.next(day.done) ? 'Next up, ' + this.mins(k) + ' minutes' : 'Later today, ' + this.mins(k) + ' minutes') + (day.ten ? '. An easy ten minutes today' : ''),
+      going: !all && !!r, allDone: all && !!r, over: !r, total: Log.say(Log.on(Store.today())) + ' today. Rest is part of it, so see you tomorrow.', status: (day.done.includes(k) ? 'Done already. Go again?' : k === this.next(day.done) ? 'Next up, ' + this.mins(k) + ' minutes' : 'Later today, ' + this.mins(k) + ' minutes') + (day.ten ? '. An easy ten minutes today' : ''),
       name: v[0], how: v[1], link: v[2], hasLink: !!v[2], linkL: v[2][0] === '#' ? 'Open it' : 'Open it in a new tab', tgt: v[2][0] === '#' ? undefined : '_blank',
-      go: () => this.start(), goLabel: (on ? 'Pause' : 'Start') + clock, tick: () => this.finish(), swap: () => this.setState({ day: this.keep({ alt: day.alt.map((x, m) => (m === k ? (x + 1) % 3 : x)) }) }),
+      go: () => this.start(), goLabel: (on ? 'Pause' : 'Start') + clock, tick: () => this.finish(), swap: () => this.setState({ day: this.keep({ alt: this.S.map((x, m) => (m === k ? ((day.alt[m] || 0) + 1) % 3 : day.alt[m] || 0)) }) }),
       due: due > 0, dueL: due === 1 ? '1 to go over from before' : due + ' to go over from before',
-      steps: this.S.map((x, m) => ({ n: x[0], m: this.mins(m) + ' min', on: m === i, go: () => { clearInterval(this.timer); this.setState({ i: m, on: false }); }, done: day.done.includes(m), todo: !day.done.includes(m), fw: m === i ? 600 : 400, tc: m === i ? '#1F2B2D' : '#56666A', rc: m === i ? 'var(--a)' : '#7C8C8E' })) };
+      steps: this.list().map((m) => ({ n: this.S[m][0], m: this.mins(m) + ' min', on: m === i, go: () => { clearInterval(this.timer); this.setState({ i: m, on: false }); }, done: day.done.includes(m), todo: !day.done.includes(m), fw: m === i ? 600 : 400, tc: m === i ? '#1F2B2D' : '#56666A', rc: m === i ? 'var(--a)' : '#7C8C8E' })) };
   }
 }
 
@@ -300,6 +306,31 @@ class Options extends Page {
     const s = this.state;
     return { open: s.open, menu: () => this.setState((q) => ({ open: !q.open })), name: s.name, tn: (e) => this.keep({ name: e.target.value }), msg: s.msg, save: () => this.save(), pick: (e) => this.load2(e), ask: !s.sure, sure: s.sure, wipe: () => this.setState({ sure: true }), keepIt: () => this.setState({ sure: false }), gone: () => { Store.clear(); App.today = null; location.hash = 'setup'; },
       looks: THEMES.map((x, k) => ({ ...this.opt(x[0], '', s.th === k, () => this.keep({ th: k })), g1: x[1], g2: x[5], g3: x[2], ob: s.th === k ? 'var(--a)' : 'transparent' })) };
+  }
+}
+
+// ---------- read
+class Read extends Page {
+  constructor(props) { super(props); this.id = Content.reads[App.arg] ? App.arg : ''; this.state = { open: false, all: false, shown: [] }; }
+  renderVals() {
+    const s = this.state, t = this.id && Content.reads[this.id], past = Content.topics.findIndex((m) => m[0] === this.id) >= Content.topics.findIndex((m) => m[0] === 'did');
+    return { open: s.open, menu: () => this.setState((q) => ({ open: !q.open })), one: !!t, many: !t, title: t ? t.title : '', from: t ? 'Goes with “' + Content.lessons[this.id].title + '”' : '', lesson: '#lesson-' + this.id, news: !!t && past, label: s.all ? 'Hide the English' : 'Show the English', flip: () => this.setState({ all: !s.all, shown: [] }),
+      lines: t ? t.lines.map((l, k) => ({ fr: l[0], en: l[1], on: s.all || s.shown.includes(k), go: () => this.setState({ shown: s.shown.includes(k) ? s.shown.filter((x) => x !== k) : s.shown.concat([k]) }) })) : [],
+      reads: Content.topics.map((m) => ({ n: Content.reads[m[0]].title, d: m[1], h: '#read-' + m[0] })) };
+  }
+}
+
+// ---------- record
+class Record extends Page {
+  constructor(props) { super(props); this.state = { open: false, undo: 0 }; }
+  renderVals() {
+    const s = this.state, t = Store.today(), monday = t - (t + 3) % 7, l = Log.all(), days = Object.keys(l).map(Number).filter((d) => l[d] >= 30), sum = (a) => a.reduce((n, d) => n + l[d], 0), week = days.filter((d) => d >= monday), date = (d, o) => new Date(d * 864e5).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+    const add = (m) => () => { Log.add(m * 60); this.setState({ undo: s.undo + m }); }, n = (a) => a.length + (a.length === 1 ? ' day' : ' days');
+    return { open: s.open, menu: () => this.setState((q) => ({ open: !q.open })), week: n(week) + ', ' + Log.say(sum(week)), all: n(days) + ', ' + Log.say(sum(days)), none: !days.length, some: days.length > 0,
+      heads: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((x) => ({ x })),
+      cells: Array.from({ length: 28 }, (_, k) => { const d = monday - 21 + k, on = days.includes(d); return { n: date(d, { day: 'numeric' }), aria: date(d, { weekday: 'long', day: 'numeric', month: 'long' }) + (d > t ? '' : on ? ', ' + Log.say(l[d]) : ', no study'), bg: on ? 'var(--a)' : 'transparent', fg: on ? '#FFFFFF' : '#56666A', bd: d === t ? 'var(--a)' : 'transparent', w: d === t || on ? 600 : 400 }; }),
+      recent: days.sort((a, b) => b - a).slice(0, 7).map((d) => ({ d: d === t ? 'Today' : d === t - 1 ? 'Yesterday' : date(d, { weekday: 'long', day: 'numeric', month: 'long' }), m: Log.say(l[d]) })),
+      add10: add(10), add30: add(30), canUndo: s.undo > 0, undo: () => { Log.add(-s.undo * 60); this.setState({ undo: 0 }); }, msg: s.undo ? s.undo + ' minutes added to today.' : '' };
   }
 }
 

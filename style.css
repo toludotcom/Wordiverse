@@ -7,11 +7,11 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--a);outline-offset:4
 button,a{transition:color .3s ease,background-color .3s ease,border-color .3s ease}
 .page{container-type:inline-size}.wide{padding-left:clamp(24px,6.9cqw,120px);padding-right:clamp(24px,6.9cqw,120px)}
 .head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px}.nav{margin-left:auto;display:flex;gap:4px 34px}
-.today{grid-template-columns:repeat(4,max-content);gap:0 56px}.step{flex-direction:row;align-items:center;gap:12px}
+.today{grid-template-columns:repeat(6,max-content);gap:0 48px}.step{flex-direction:row;align-items:center;gap:12px}
 .lesson{display:grid;grid-template-columns:190px minmax(0,1fr);gap:0 clamp(48px,7cqw,104px)}.steps{display:flex;flex-direction:column}
 .fade{animation:calm .7s ease both}@keyframes calm{from{opacity:0}to{opacity:1}}
 @container (max-width:860px){.head{gap:4px 16px}.nav{order:3;width:100%;margin-left:0;justify-content:space-between;gap:0}.nav a{font-size:14.5px!important}.foot{flex-wrap:nowrap!important}.foot button,.foot a{padding:0 16px!important;font-size:16px!important}.icons{margin-left:auto}
-.today{grid-template-columns:repeat(4,1fr);gap:0 8px}.step{flex-direction:column;align-items:flex-start;gap:8px}
+.today{grid-template-columns:repeat(3,1fr);gap:22px 8px}.step{flex-direction:column;align-items:flex-start;gap:8px}
 .lesson{grid-template-columns:minmax(0,1fr);gap:28px}.steps{flex-direction:row;flex-wrap:wrap;column-gap:20px}.steps p{width:100%}.steps button{font-size:15px!important}}
 details{border-top:1px solid var(--ln)}details:last-of-type{border-bottom:1px solid var(--ln)}summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:76px;font-size:22px;font-weight:500;letter-spacing:-.01em}summary::-webkit-details-marker{display:none}
 summary::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border-right:1.5px solid var(--a);border-bottom:1.5px solid var(--a);transform:rotate(45deg) translate(-3px,-3px);transition:transform .3s ease}details[open]>summary::after{transform:rotate(225deg) translate(-3px,-3px)}

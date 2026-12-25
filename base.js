@@ -2,13 +2,13 @@
 const Store = {
   get(k) { try { return JSON.parse(localStorage.getItem('wordiverse-' + k) || 'null'); } catch (e) { return null; } },
   set(k, v) { try { localStorage.setItem('wordiverse-' + k, JSON.stringify(v)); } catch (e) {} },
-  KEYS: ['me', 'plan', 'day', 'gaps', 'links', 'scores', 'review'],
+  KEYS: ['me', 'plan', 'day', 'gaps', 'links', 'scores', 'review', 'log'],
   all() { const o = { wordiverse: 1 }; this.KEYS.forEach((k) => { o[k] = this.get(k); }); return o; },
   restore(o) { if (!o || o.wordiverse !== 1) return 0; this.KEYS.forEach((k) => { if (o[k] != null) this.set(k, o[k]); }); return 1; },
   clear() { try { this.KEYS.forEach((k) => localStorage.removeItem('wordiverse-' + k)); } catch (e) {} },
   today() { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); },
   // One record per day. After a gap it notes how many days, so Today can say welcome back.
-  day() { const x = this.get('day'), t = this.today(); if (x && x.d === t) return x; const gap = x ? t - x.d : 0, n = { d: t, done: [], left: {}, alt: [0, 0, 0, 0], ten: false, wb: gap > 1 ? gap : 0 }; this.set('day', n); return n; }
+  day() { const x = this.get('day'), t = this.today(); if (x && x.d === t && x.v === 2) return x; const gap = x ? t - x.d : 0, n = { v: 2, d: t, done: [], left: {}, alt: [0, 0, 0, 0, 0, 0], ten: false, wb: gap > 1 ? gap : 0 }; this.set('day', n); return n; }
 };
 
 // Anything you get wrong comes back tomorrow, then after 3, 7, 16 and 35 days, until it sticks.
@@ -19,6 +19,14 @@ const Review = {
   miss(x) { const r = this.all(); r[this.key(x)] = { x: x.slice(0, 5), n: 0, d: Store.today() + 1 }; Store.set('review', r); },
   hit(x) { const r = this.all(), k = this.key(x), e = r[k]; if (!e || e.d > Store.today()) return; e.n += 1; if (e.n >= this.GAPS.length) delete r[k]; else e.d = Store.today() + this.GAPS[e.n]; Store.set('review', r); },
   due() { const t = Store.today(); return Object.values(this.all()).filter((e) => e.d <= t).map((e) => e.x); }
+};
+
+// Seconds studied, one number per day. No streaks: a missed day is just a gap.
+const Log = {
+  all() { return Store.get('log') || {}; },
+  add(n) { const l = this.all(), t = Store.today(); l[t] = Math.max(0, (l[t] || 0) + n); Store.set('log', l); },
+  on(d) { return this.all()[d] || 0; },
+  say(n) { const m = Math.round(n / 60), h = Math.floor(m / 60), r = m % 60, u = (x, w) => x + ' ' + w + (x === 1 ? '' : 's'); return h ? u(h, 'hour') + (r ? ' ' + u(r, 'minute') : '') : u(m, 'minute'); }
 };
 
 class DCLogic {

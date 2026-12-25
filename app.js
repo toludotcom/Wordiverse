@@ -37,7 +37,7 @@ function patch(n, t, sc) {
 }
 const kidsOf = (t) => t._kids || (t._kids = [...t.childNodes].filter((c) => c.nodeType === 1 || (c.nodeType === 3 && c.data)));
 
-const Pages = { 'learn': Learn, 'lookup': Lookup, 'test': Test, 'check': Check, 'couldnt-say': CouldntSay, 'diary': Diary, 'resources': Resources, 'setup': Setup, 'plan': Plan, 'next': Next, 'lesson': Lesson, 'today': Today, 'practise': Practise, 'options': Options };
+const Pages = { 'learn': Learn, 'lookup': Lookup, 'test': Test, 'check': Check, 'couldnt-say': CouldntSay, 'diary': Diary, 'resources': Resources, 'setup': Setup, 'plan': Plan, 'next': Next, 'lesson': Lesson, 'today': Today, 'practise': Practise, 'options': Options, 'read': Read, 'record': Record };
 
 // Four colour sets: name, accent, background, light, lines, soft accent.
 const THEMES = [
@@ -48,15 +48,16 @@ const THEMES = [
 
 const App = {
   comp: null, today: null, page: '', arg: '',
-  SECTION: { learn: 'Learn', lesson: 'Learn', check: 'Learn', practise: 'Practise', 'couldnt-say': 'Practise', test: 'Test', diary: 'Diary', resources: 'Resources', today: 'Today' },
+  SECTION: { learn: 'Learn', lesson: 'Learn', read: 'Learn', check: 'Learn', practise: 'Practise', 'couldnt-say': 'Practise', test: 'Test', diary: 'Diary', resources: 'Resources', today: 'Today' },
   nav() { const at = this.SECTION[this.page]; return ['Today', 'Learn', 'Practise', 'Test', 'Diary', 'Resources'].map((t) => ({ t, h: '#' + t.toLowerCase(), cur: t === at ? 'page' : undefined, w: t === at ? 600 : 400, c: t === at ? '#1F2B2D' : '#56666A' })); },
   route() {
     let p = location.hash.slice(1) || 'today', set = null;
     if (!location.hash && !Store.get('plan')) p = 'setup';
     if (p === 'scores') { p = 'test'; set = { stage: 4, oh: -1 }; }
-    const go = p === 'review'; if (go) p = 'practise';
-    this.arg = ''; if (p.startsWith('lesson-')) { this.arg = p.slice(7); p = 'lesson'; }
+    const go = p === 'review', talk = p === 'speak'; if (go || talk) p = 'practise';
+    this.arg = ''; if (p.startsWith('lesson-')) { this.arg = p.slice(7); p = 'lesson'; } else if (p.startsWith('read-')) { this.arg = p.slice(5); p = 'read'; }
     this.show(Pages[p] ? p : 'today'); if (set) this.comp.setState(set); if (go && this.comp.due.length) { this.comp.setState({ a: -2, way: 0 }); this.comp.begin(); }
+    if (talk) { const a = this.comp.B.findIndex((x) => x[0] === 'Your lessons'); this.comp.setState({ a, b: a < 0 ? -1 : 0, way: 2 }); this.comp.begin(); }
   },
   show(p) {
     const s = document.getElementById('screen'), old = this.comp;
