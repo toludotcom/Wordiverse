@@ -1,0 +1,6 @@
+Welcome to Wordiverse.
+
+1. Open guide.html (double-click it) for how to put your copy online.
+2. Want a quick look first? Double-click index.html. It works on this computer straight away.
+
+Keep this folder. It's your copy.
